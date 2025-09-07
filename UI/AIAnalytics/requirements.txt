@@ -1,0 +1,117 @@
+# Streamlit AI Analytics Dashboard - Requirements
+# ===============================================
+# Core dependencies for the restructured application
+
+# Streamlit and web framework
+streamlit>=1.28.0
+streamlit-option-menu>=0.3.6
+
+# Data manipulation and analysis
+pandas>=2.0.0
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Visualization
+plotly>=5.15.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# API and HTTP requests
+requests>=2.31.0
+urllib3>=2.0.0
+
+# Machine Learning
+scikit-learn>=1.3.0
+joblib>=1.3.0
+
+# Date and time handling
+python-dateutil>=2.8.0
+pytz>=2023.3
+
+# File handling and I/O
+openpyxl>=3.1.0
+xlsxwriter>=3.1.0
+python-multipart>=0.0.6
+
+# Data validation and cleaning
+pydantic>=2.0.0
+email-validator>=2.0.0
+
+# Statistical analysis
+statsmodels>=0.14.0
+
+# Development and debugging
+python-dotenv>=1.0.0
+typing-extensions>=4.7.0
+
+# Optional: Advanced features
+# Uncomment these if you want additional functionality
+
+# Database connectivity (uncomment if needed)
+# sqlalchemy>=2.0.0
+# psycopg2-binary>=2.9.0
+# pymongo>=4.4.0
+
+# Authentication (uncomment if needed)
+# streamlit-authenticator>=0.2.3
+# bcrypt>=4.0.0
+# PyJWT>=2.8.0
+
+# Advanced ML (uncomment if needed)
+# tensorflow>=2.13.0
+# torch>=2.0.0
+# xgboost>=1.7.0
+# lightgbm>=4.0.0
+
+# Time series analysis (uncomment if needed)
+# prophet>=1.1.0
+# statsforecast>=1.6.0
+
+# Natural Language Processing (uncomment if needed)
+# nltk>=3.8.0
+# spacy>=3.6.0
+# transformers>=4.30.0
+
+# Cloud services (uncomment if needed)
+# boto3>=1.28.0  # AWS
+# google-cloud-storage>=2.10.0  # GCP
+# azure-storage-blob>=12.17.0  # Azure
+
+# Monitoring and logging (uncomment if needed)
+# sentry-sdk>=1.28.0
+# loguru>=0.7.0
+
+# Email functionality (uncomment if needed)
+# sendgrid>=6.10.0
+# smtplib  # Built-in, no installation needed
+
+# Image processing (uncomment if needed)
+# Pillow>=10.0.0
+# opencv-python>=4.8.0
+
+# Caching (uncomment if needed)
+# redis>=4.6.0
+# diskcache>=5.6.0
+
+# PDF generation (uncomment if needed)
+# reportlab>=4.0.0
+# weasyprint>=59.0
+
+# Data streaming (uncomment if needed)
+# kafka-python>=2.0.2
+# paho-mqtt>=1.6.0
+
+# Testing (for development)
+# pytest>=7.4.0
+# pytest-streamlit>=1.0.0
+# coverage>=7.2.0
+
+# Code quality (for development)
+# black>=23.7.0
+# isort>=5.12.0
+# flake8>=6.0.0
+# mypy>=1.5.0
+
+# Documentation (for development)
+# sphinx>=7.1.0
+# mkdocs>=1.5.0

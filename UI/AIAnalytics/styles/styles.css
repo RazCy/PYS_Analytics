@@ -1,0 +1,132 @@
+/* AI Analytics Dashboard Custom Styles */
+
+/* Main app styling */
+.main > div {
+    padding-top: 2rem;
+}
+
+/* Metric cards */
+div[data-testid="metric-container"] {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #dee2e6;
+    padding: 1.2rem;
+    border-radius: 0.8rem;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+    transition: transform 0.2s ease;
+}
+
+div[data-testid="metric-container"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+}
+
+/* Buttons */
+.stButton > button {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 0.6rem;
+    padding: 0.6rem 1.2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.stButton > button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+/* Sidebar */
+.css-1d391kg {
+    background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+/* Radio button styling for sidebar */
+.css-1d391kg .stRadio > div {
+    background-color: transparent;
+}
+
+.css-1d391kg .stRadio > div > label {
+    color: white !important;
+    background-color: transparent !important;
+    border: 1px solid #4A90E2;
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+    margin: 0.25rem 0;
+    transition: all 0.3s ease;
+}
+
+.css-1d391kg .stRadio > div > label:hover {
+    background-color: #4A90E2 !important;
+    color: white !important;
+}
+
+.css-1d391kg .stRadio > div > label[data-testid="stRadio"] {
+    background-color: #4A90E2 !important;
+    color: white !important;
+}
+
+/* Metric cards */
+div[data-testid="metric-container"] {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #dee2e6;
+    padding: 1.2rem;
+    border-radius: 0.8rem;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+    transition: transform 0.2s ease;
+}
+
+div[data-testid="metric-container"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+}
+
+/* Buttons with dark blue theme */
+.stButton > button {
+    background: linear-gradient(135deg, #4A90E2 0%, #1e40af 100%);
+    color: white;
+    border: none;
+    border-radius: 0.6rem;
+    padding: 0.6rem 1.2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.stButton > button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    background: linear-gradient(135deg, #1e40af 0%, #4A90E2 100%);
+}
+
+/* Success alerts */
+.stSuccess {
+    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+    border-left: 4px solid #28a745;
+}
+
+/* Warning alerts */
+.stWarning {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    border-left: 4px solid #ffc107;
+}
+
+/* Error alerts */
+.stError {
+    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+    border-left: 4px solid #dc3545;
+}
+
+/* Chart containers */
+.plotly-graph-div {
+    border-radius: 0.8rem;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    background: white;
+}
+
+/* Expandable sections */
+.streamlit-expanderHeader {
+    background: linear-gradient(135deg, #f1f3f4 0%, #e8eaed 100%);
+    border-radius: 0.5rem;
+}

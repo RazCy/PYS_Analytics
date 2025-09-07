@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  analytics-api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - DEBUG=False
+      - HOST=0.0.0.0
+      - PORT=5000
+      - LOG_LEVEL=INFO
+      - LOG_FILE=logs/analytics_api.log
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data  # Mount for data files
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Add a database service for production
+  # postgres:
+  #   image: postgres:13
+  #   environment:
+  #     POSTGRES_DB: analytics_db
+  #     POSTGRES_USER: analytics_user
+  #     POSTGRES_PASSWORD: analytics_password
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+
+# volumes:
+#   postgres_data:
