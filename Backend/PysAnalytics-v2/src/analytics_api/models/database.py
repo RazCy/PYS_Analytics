@@ -84,3 +84,39 @@ class AuditLog(Base):
     
     def __repr__(self):
         return f"<AuditLog(id={self.id}, user_id={self.user_id}, action={self.action}, status={self.status})>"
+
+
+class VendorBranchMapping(Base):
+    """Model for vendor branch mapping table."""
+    
+    __tablename__ = 'vendorBranchMapping'
+    
+    vendorBranchId = Column(String(255), primary_key=True, index=True)
+    vendorUserId = Column(String(255), nullable=False, index=True)
+    
+    def __repr__(self):
+        return f"<VendorBranchMapping(vendorBranchId={self.vendorBranchId}, vendorUserId={self.vendorUserId})>"
+
+
+class VendorDetails(Base):
+    """Model for vendor details table."""
+    
+    __tablename__ = 'vendorDetails'
+    
+    vendorId = Column(String(255), primary_key=True, index=True)
+    vendorName = Column(String(255), nullable=False)
+    
+    def __repr__(self):
+        return f"<VendorDetails(vendorId={self.vendorId}, vendorName={self.vendorName})>"
+
+
+class VendorUserDetails(Base):
+    """Model for vendor user details table."""
+    
+    __tablename__ = 'vendorUserDetails'
+    
+    vendorUserId = Column(String(255), primary_key=True, index=True)
+    mobile = Column(String(20), nullable=False, index=True)
+    
+    def __repr__(self):
+        return f"<VendorUserDetails(vendorUserId={self.vendorUserId}, mobile={self.mobile})>"

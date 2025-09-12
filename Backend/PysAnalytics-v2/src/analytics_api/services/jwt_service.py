@@ -75,7 +75,7 @@ class JWTService:
         
         # Decode JWT token
         logger.info(f"Attempting to decode JWT with secret bytes: {secret_bytes[:20]}...")
-        logger.info(f"Token to decode: {token[:50]}...")
+        logger.info(f"Token to decode: {token}...")
         
         payload = JWTUtils.decode_jwt_safe(token, secret_bytes)
         logger.info(f"JWT decoded successfully: {payload}")

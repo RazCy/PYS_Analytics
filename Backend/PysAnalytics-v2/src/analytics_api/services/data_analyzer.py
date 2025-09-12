@@ -178,12 +178,94 @@ class DataAnalyzer:
                 ).size().tail(12).to_dict()
             })
             
+            # Add monthly growth metrics
+            monthly_growth = self._calculate_monthly_growth(df)
+            summary_data.update(monthly_growth)
+            
             logger.info("Successfully generated booking summary")
             return BookingSummary(**summary_data)
             
         except Exception as e:
             logger.error(f"Failed to generate summary: {str(e)}")
             raise DataProcessingError(f"Failed to generate summary: {str(e)}")
+    
+    def _calculate_monthly_growth(self, df: pd.DataFrame) -> Dict[str, Any]:
+        """
+        Calculate monthly growth metrics by comparing current month with previous month.
+        
+        Args:
+            df: Preprocessed booking data
+            
+        Returns:
+            Dictionary containing monthly growth metrics
+        """
+        try:
+            # Ensure BookedForDate is datetime
+            df_copy = df.copy()
+            df_copy['BookedForDate'] = pd.to_datetime(df_copy['BookedForDate'])
+            
+            # Get the latest month and previous month
+            latest_month = df_copy['BookedForDate'].max().to_period('M')
+            previous_month = latest_month - 1
+            
+            # Filter data for current and previous months
+            current_month_data = df_copy[df_copy['BookedForDate'].dt.to_period('M') == latest_month]
+            previous_month_data = df_copy[df_copy['BookedForDate'].dt.to_period('M') == previous_month]
+            
+            # Calculate metrics for current month
+            current_metrics = {
+                'total_revenue': current_month_data['BookingAmount'].sum(),
+                'total_bookings': len(current_month_data),
+                'avg_booking_value': current_month_data['BookingAmount'].mean() if len(current_month_data) > 0 else 0,
+                'conversion_rate': (1 - current_month_data['is_cancelled'].mean()) * 100 if len(current_month_data) > 0 else 0
+            }
+            
+            # Calculate metrics for previous month
+            previous_metrics = {
+                'total_revenue': previous_month_data['BookingAmount'].sum(),
+                'total_bookings': len(previous_month_data),
+                'avg_booking_value': previous_month_data['BookingAmount'].mean() if len(previous_month_data) > 0 else 0,
+                'conversion_rate': (1 - previous_month_data['is_cancelled'].mean()) * 100 if len(previous_month_data) > 0 else 0
+            }
+            
+            # Calculate growth percentages
+            growth_metrics = {}
+            for metric in ['total_revenue', 'total_bookings', 'avg_booking_value', 'conversion_rate']:
+                current_val = current_metrics[metric]
+                previous_val = previous_metrics[metric]
+                
+                if previous_val == 0:
+                    # If previous month had no data, growth is 100% or 0% depending on current data
+                    growth_pct = 100.0 if current_val > 0 else 0.0
+                else:
+                    growth_pct = ((current_val - previous_val) / previous_val) * 100
+                
+                growth_metrics[f'{metric}_growth'] = round(growth_pct, 1)
+            
+            # Add current and previous month values for reference
+            growth_metrics.update({
+                'current_month': str(latest_month),
+                'previous_month': str(previous_month),
+                'current_month_metrics': {k: round(v, 2) for k, v in current_metrics.items()},
+                'previous_month_metrics': {k: round(v, 2) for k, v in previous_metrics.items()}
+            })
+            
+            logger.info(f"Calculated monthly growth metrics for {latest_month} vs {previous_month}")
+            return growth_metrics
+            
+        except Exception as e:
+            logger.error(f"Failed to calculate monthly growth: {str(e)}")
+            # Return zero growth if calculation fails
+            return {
+                'total_revenue_growth': 0.0,
+                'total_bookings_growth': 0.0,
+                'avg_booking_value_growth': 0.0,
+                'conversion_rate_growth': 0.0,
+                'current_month': 'N/A',
+                'previous_month': 'N/A',
+                'current_month_metrics': {},
+                'previous_month_metrics': {}
+            }
     
     def analyze_booking_patterns(self, df: pd.DataFrame) -> CustomerPatterns:
         """

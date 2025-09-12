@@ -13,7 +13,13 @@ from sklearn.impute import SimpleImputer
 
 from ..core.exceptions import ModelTrainingError, PredictionError
 from ..core.logging import logger
-from ..models.booking import PredictionResult, RecommendationItem
+from ..models.booking import (
+    PredictionResult, 
+    RecommendationItem, 
+    CustomerAnalysis, 
+    CustomerBookingRecord, 
+    ComprehensiveCustomerAnalysis
+)
 
 
 class MLService:
@@ -288,14 +294,17 @@ class MLService:
         try:
             # Parse request parameters
             params = request_params or {}
-            focus_areas = params.get('focus_areas', [])
-            priority_levels = params.get('priority_levels', ['critical', 'high_priority', 'opportunities'])
+            focus_areas = params.get('focus_areas') or []
+            priority_levels = params.get('priority_levels') or ['critical', 'high_priority', 'opportunities']
             time_horizon = params.get('time_horizon', 'short_term')
-            customer_segments = params.get('customer_segments', [])
+            customer_segments = params.get('customer_segments') or []
             min_impact_threshold = params.get('min_impact_threshold', 0.1)
             include_ai_insights = params.get('include_ai_insights', True)
             include_ml_predictions = params.get('include_ml_predictions', True)
-            custom_filters = params.get('custom_filters', {})
+            custom_filters = params.get('custom_filters') or {}
+            
+            logger.info(f"Starting recommendation generation with params: {params}")
+            logger.info(f"Focus areas: {focus_areas}, Priority levels: {priority_levels}")
             
             # Apply custom filters to data if provided
             filtered_df = self._apply_custom_filters(df, custom_filters)
@@ -310,21 +319,46 @@ class MLService:
             }
             
             # Generate recommendations based on focus areas and parameters
+            logger.info("Generating cancellation recommendations...")
             if not focus_areas or 'cancellation' in focus_areas:
-                self._generate_cancellation_recommendations(filtered_df, recommendations, priority_levels, min_impact_threshold)
+                try:
+                    self._generate_cancellation_recommendations(filtered_df, recommendations, priority_levels, min_impact_threshold)
+                    logger.info("Cancellation recommendations generated successfully")
+                except Exception as e:
+                    logger.error(f"Error generating cancellation recommendations: {str(e)}")
             
+            logger.info("Generating revenue recommendations...")
             if not focus_areas or 'revenue' in focus_areas:
-                self._generate_revenue_recommendations(filtered_df, recommendations, priority_levels, time_horizon, min_impact_threshold)
+                try:
+                    self._generate_revenue_recommendations(filtered_df, recommendations, priority_levels, time_horizon, min_impact_threshold)
+                    logger.info("Revenue recommendations generated successfully")
+                except Exception as e:
+                    logger.error(f"Error generating revenue recommendations: {str(e)}")
             
+            logger.info("Generating customer retention recommendations...")
             if not focus_areas or 'customer_retention' in focus_areas:
-                self._generate_customer_retention_recommendations(filtered_df, recommendations, priority_levels, customer_segments, min_impact_threshold)
+                try:
+                    self._generate_customer_retention_recommendations(filtered_df, recommendations, priority_levels, customer_segments, min_impact_threshold)
+                    logger.info("Customer retention recommendations generated successfully")
+                except Exception as e:
+                    logger.error(f"Error generating customer retention recommendations: {str(e)}")
             
+            logger.info("Generating operational recommendations...")
             if not focus_areas or 'operational' in focus_areas:
-                self._generate_operational_recommendations(filtered_df, recommendations, priority_levels, time_horizon, min_impact_threshold)
+                try:
+                    self._generate_operational_recommendations(filtered_df, recommendations, priority_levels, time_horizon, min_impact_threshold)
+                    logger.info("Operational recommendations generated successfully")
+                except Exception as e:
+                    logger.error(f"Error generating operational recommendations: {str(e)}")
             
             # Include ML predictions if requested
             if include_ml_predictions:
-                self._add_ml_based_recommendations(filtered_df, recommendations, priority_levels, min_impact_threshold)
+                logger.info("Adding ML-based recommendations...")
+                try:
+                    self._add_ml_based_recommendations(filtered_df, recommendations, priority_levels, min_impact_threshold)
+                    logger.info("ML-based recommendations added successfully")
+                except Exception as e:
+                    logger.error(f"Error adding ML-based recommendations: {str(e)}")
             
             # Filter recommendations based on priority levels
             filtered_recommendations = {}
@@ -335,35 +369,80 @@ class MLService:
                     filtered_recommendations[category] = []
             
             # Create summary
+            logger.info("Building all_recommendations list...")
             all_recommendations = []
             for category, recs in filtered_recommendations.items():
-                for rec in recs:
-                    all_recommendations.append(rec)
+                logger.info(f"Processing category '{category}' with {len(recs)} recommendations")
+                for i, rec in enumerate(recs):
+                    if rec is not None:  # Safety check for None values
+                        all_recommendations.append(rec)
+                    else:
+                        logger.warning(f"Found None recommendation at index {i} in category '{category}'")
             
+            logger.info(f"Total recommendations after filtering: {len(all_recommendations)}")
             all_recommendations.sort(key=lambda x: x.priority_score, reverse=True)
+            logger.info("Sorting completed successfully")
             
+            logger.info("Building summary...")
             summary = {
                 'total_recommendations': len(all_recommendations),
                 'critical_issues': len(filtered_recommendations['critical']),
                 'high_priority_items': len(filtered_recommendations['high_priority']),
                 'growth_opportunities': len(filtered_recommendations['opportunities']),
-                'quick_wins': len([r for r in all_recommendations if 'week' in r.timeline]),
-                'estimated_revenue_impact': self._estimate_revenue_impact(filtered_df, all_recommendations),
-                'top_3_actions': [rec.dict() for rec in all_recommendations[:3]],
-                'parameters_used': params
             }
+            
+            logger.info("Calculating quick_wins...")
+            try:
+                quick_wins = [r for r in all_recommendations if r and r.timeline and 'week' in r.timeline]
+                summary['quick_wins'] = len(quick_wins)
+                logger.info(f"Quick wins calculated: {len(quick_wins)}")
+            except Exception as e:
+                logger.error(f"Error calculating quick_wins: {str(e)}")
+                summary['quick_wins'] = 0
+            
+            logger.info("Calculating revenue impact...")
+            try:
+                summary['estimated_revenue_impact'] = self._estimate_revenue_impact(filtered_df, all_recommendations)
+                logger.info("Revenue impact calculated successfully")
+            except Exception as e:
+                logger.error(f"Error calculating revenue impact: {str(e)}")
+                summary['estimated_revenue_impact'] = 0.0
+            
+            logger.info("Building top_3_actions...")
+            try:
+                summary['top_3_actions'] = [rec.dict() for rec in all_recommendations[:3] if rec]
+                logger.info("Top 3 actions built successfully")
+            except Exception as e:
+                logger.error(f"Error building top_3_actions: {str(e)}")
+                summary['top_3_actions'] = []
+            
+            summary['parameters_used'] = params
             
             logger.info(f"Successfully generated {len(all_recommendations)} business recommendations with parameters: {params}")
             
-            return {
-                'summary': summary,
-                'recommendations_by_category': {
-                    category: [rec.dict() for rec in recs] 
-                    for category, recs in filtered_recommendations.items()
-                },
-                'prioritized_recommendations': [rec.dict() for rec in all_recommendations],
-                'request_parameters': params
-            }
+            logger.info("Building final response...")
+            try:
+                recommendations_by_category = {}
+                for category, recs in filtered_recommendations.items():
+                    logger.info(f"Processing category '{category}' for final response with {len(recs)} recommendations")
+                    recommendations_by_category[category] = [rec.dict() for rec in recs if rec]
+                
+                logger.info("Building prioritized recommendations...")
+                prioritized_recommendations = [rec.dict() for rec in all_recommendations if rec]
+                
+                response = {
+                    'summary': summary,
+                    'recommendations_by_category': recommendations_by_category,
+                    'prioritized_recommendations': prioritized_recommendations,
+                    'request_parameters': params
+                }
+                
+                logger.info("Final response built successfully")
+                return response
+                
+            except Exception as e:
+                logger.error(f"Error building final response: {str(e)}")
+                raise
             
         except Exception as e:
             logger.error(f"Failed to generate recommendations: {str(e)}")
@@ -374,9 +453,9 @@ class MLService:
         total_revenue = df['BookingAmount'].sum() if 'BookingAmount' in df.columns else 0
         
         # Conservative estimate: 10-30% revenue improvement from implementing recommendations
-        num_critical = len([r for r in recommendations if r.priority_category == 'critical'])
-        num_high = len([r for r in recommendations if r.priority_category == 'high_priority'])
-        num_opportunities = len([r for r in recommendations if r.priority_category == 'opportunities'])
+        num_critical = len([r for r in recommendations if r and r.priority_category == 'critical'])
+        num_high = len([r for r in recommendations if r and r.priority_category == 'high_priority'])
+        num_opportunities = len([r for r in recommendations if r and r.priority_category == 'opportunities'])
         
         # Weighted impact calculation
         impact_multiplier = (num_critical * 0.15) + (num_high * 0.08) + (num_opportunities * 0.05)
@@ -392,7 +471,7 @@ class MLService:
             return filtered_df
         
         # Date range filter
-        if 'date_range' in custom_filters:
+        if 'date_range' in custom_filters and custom_filters['date_range']:
             date_range = custom_filters['date_range']
             if 'start_date' in date_range:
                 filtered_df = filtered_df[filtered_df['BookedForDate'] >= date_range['start_date']]
@@ -400,11 +479,11 @@ class MLService:
                 filtered_df = filtered_df[filtered_df['BookedForDate'] <= date_range['end_date']]
         
         # Activity types filter
-        if 'activity_types' in custom_filters:
+        if 'activity_types' in custom_filters and custom_filters['activity_types']:
             filtered_df = filtered_df[filtered_df['Activity'].isin(custom_filters['activity_types'])]
         
         # Customer segments filter
-        if 'customer_segments' in custom_filters:
+        if 'customer_segments' in custom_filters and custom_filters['customer_segments']:
             segments = custom_filters['customer_segments']
             if 'high_value' in segments:
                 avg_amount = filtered_df['BookingAmount'].mean()
@@ -519,3 +598,283 @@ class MLService:
                 
         except Exception as e:
             logger.warning(f"Failed to add ML-based recommendations: {str(e)}")
+    
+    def analyze_all_customers_comprehensive(self, df: pd.DataFrame) -> List[ComprehensiveCustomerAnalysis]:
+        """
+        Analyze all customers comprehensively, returning distinct customers with all their records.
+        
+        Args:
+            df: Preprocessed booking data
+            
+        Returns:
+            List of comprehensive customer analyses with all records
+        """
+        try:
+            # Get unique customers
+            unique_customers = df['CustomerName'].unique()
+            comprehensive_analyses = []
+            
+            logger.info(f"Starting comprehensive analysis for {len(unique_customers)} unique customers")
+            
+            for customer_name in unique_customers:
+                try:
+                    # Get all records for this customer
+                    customer_data = df[df['CustomerName'] == customer_name].copy()
+                    
+                    # Perform comprehensive analysis
+                    customer_analysis = self._analyze_customer_comprehensive(customer_data, customer_name)
+                    
+                    # Get all predictions for this customer
+                    predictions = self._get_all_predictions_for_customer(customer_data, customer_name)
+                    
+                    # Generate AI insights if available
+                    ai_insights = self._generate_customer_ai_insights(customer_data, customer_name)
+                    
+                    # Generate specific recommendations
+                    recommendations = self._generate_customer_specific_recommendations(
+                        customer_analysis, predictions, customer_data
+                    )
+                    
+                    # Create comprehensive analysis
+                    comprehensive_analysis = ComprehensiveCustomerAnalysis(
+                        customer_analysis=customer_analysis,
+                        predictions=predictions,
+                        ai_insights=ai_insights,
+                        recommendations=recommendations
+                    )
+                    
+                    comprehensive_analyses.append(comprehensive_analysis)
+                    
+                except Exception as e:
+                    logger.warning(f"Failed to analyze customer {customer_name}: {str(e)}")
+                    continue
+            
+            logger.info(f"Successfully analyzed {len(comprehensive_analyses)} customers comprehensively")
+            return comprehensive_analyses
+            
+        except Exception as e:
+            logger.error(f"Comprehensive customer analysis failed: {str(e)}")
+            raise PredictionError(f"Failed to analyze customers comprehensively: {str(e)}")
+    
+    def _analyze_customer_comprehensive(self, customer_data: pd.DataFrame, customer_name: str) -> CustomerAnalysis:
+        """Analyze a single customer comprehensively."""
+        try:
+            # Sort by booking timestamp
+            customer_data = customer_data.sort_values('BookingTimeStamp')
+            
+            # Basic statistics
+            total_bookings = len(customer_data)
+            total_spent = customer_data['BookingAmount'].sum()
+            avg_booking_value = customer_data['BookingAmount'].mean()
+            
+            # Date analysis
+            first_booking = customer_data['BookingTimeStamp'].min()
+            last_booking = customer_data['BookingTimeStamp'].max()
+            customer_tenure_days = (last_booking - first_booking).days
+            
+            # Calculate booking frequency (bookings per month)
+            if customer_tenure_days > 0:
+                booking_frequency = (total_bookings / customer_tenure_days) * 30
+            else:
+                booking_frequency = 0
+            
+            # Cancellation analysis
+            cancellation_rate = customer_data['is_cancelled'].mean() * 100
+            explicit_cancel_rate = customer_data['is_explicit_cancel'].mean() * 100 if 'is_explicit_cancel' in customer_data.columns else None
+            payment_abandon_rate = customer_data['is_payment_abandon'].mean() * 100 if 'is_payment_abandon' in customer_data.columns else None
+            
+            # Preferences analysis
+            preferred_activities = customer_data['Activity'].value_counts().to_dict()
+            preferred_days = customer_data['BookedForDate'].apply(
+                lambda x: pd.to_datetime(x).day_name()
+            ).value_counts().to_dict()
+            preferred_payment_modes = customer_data['PaymentMode'].value_counts().to_dict()
+            
+            # Lead time analysis
+            customer_data['BookedForDate'] = pd.to_datetime(customer_data['BookedForDate'])
+            customer_data['BookingTimeStamp'] = pd.to_datetime(customer_data['BookingTimeStamp'])
+            lead_times = (customer_data['BookedForDate'] - customer_data['BookingTimeStamp'].dt.normalize()).dt.days
+            avg_lead_time_days = lead_times.mean()
+            
+            # Customer segmentation
+            customer_segment = self._classify_customer_segment(
+                total_bookings, total_spent, cancellation_rate, booking_frequency
+            )
+            
+            # Risk score calculation
+            risk_score = self._calculate_customer_risk_score(
+                cancellation_rate, explicit_cancel_rate, payment_abandon_rate, 
+                booking_frequency, customer_tenure_days
+            )
+            
+            # Create booking records
+            booking_records = []
+            for _, row in customer_data.iterrows():
+                booking_record = CustomerBookingRecord(
+                    booking_id=str(row.get('BookingID', '')),
+                    booking_status=row['BookingStatus'],
+                    activity=row['Activity'],
+                    booking_amount=float(row['BookingAmount']),
+                    person_count=int(row['PersonCount']),
+                    payment_mode=row['PaymentMode'],
+                    booked_for_date=str(row['BookedForDate'].date()),
+                    booking_timestamp=str(row['BookingTimeStamp']),
+                    lead_time_days=int(lead_times.loc[row.name]) if not pd.isna(lead_times.loc[row.name]) else None,
+                    is_cancelled=bool(row['is_cancelled']),
+                    is_explicit_cancel=bool(row['is_explicit_cancel']) if 'is_explicit_cancel' in row and not pd.isna(row['is_explicit_cancel']) else None,
+                    is_payment_abandon=bool(row['is_payment_abandon']) if 'is_payment_abandon' in row and not pd.isna(row['is_payment_abandon']) else None
+                )
+                booking_records.append(booking_record)
+            
+            return CustomerAnalysis(
+                customer_name=customer_name,
+                total_bookings=total_bookings,
+                total_spent=round(total_spent, 2),
+                avg_booking_value=round(avg_booking_value, 2),
+                first_booking_date=str(first_booking.date()),
+                last_booking_date=str(last_booking.date()),
+                customer_tenure_days=customer_tenure_days,
+                booking_frequency=round(booking_frequency, 2),
+                cancellation_rate=round(cancellation_rate, 2),
+                explicit_cancel_rate=round(explicit_cancel_rate, 2) if explicit_cancel_rate is not None else None,
+                payment_abandon_rate=round(payment_abandon_rate, 2) if payment_abandon_rate is not None else None,
+                preferred_activities=preferred_activities,
+                preferred_days=preferred_days,
+                preferred_payment_modes=preferred_payment_modes,
+                avg_lead_time_days=round(avg_lead_time_days, 1),
+                customer_segment=customer_segment,
+                risk_score=round(risk_score, 3),
+                all_booking_records=booking_records
+            )
+            
+        except Exception as e:
+            logger.error(f"Failed to analyze customer {customer_name}: {str(e)}")
+            raise
+    
+    def _get_all_predictions_for_customer(self, customer_data: pd.DataFrame, customer_name: str) -> Dict[str, PredictionResult]:
+        """Get all prediction types for a single customer."""
+        predictions = {}
+        
+        if not self._is_trained:
+            return predictions
+        
+        try:
+            # Get all prediction types
+            prediction_methods = {
+                'cancellation': self.predict_cancellations,
+                'repeat_booking': self.predict_repeat_bookings,
+                'churn': self.predict_churn_risk,
+                'payment_abandonment': self.predict_payment_abandonment,
+                'explicit_cancellation': self.predict_explicit_cancellations
+            }
+            
+            for pred_type, pred_method in prediction_methods.items():
+                try:
+                    pred_results = pred_method(customer_data)
+                    # Find the prediction for this specific customer
+                    customer_pred = next((p for p in pred_results if p.customer == customer_name), None)
+                    if customer_pred:
+                        predictions[pred_type] = customer_pred
+                except Exception as e:
+                    logger.warning(f"Failed to get {pred_type} prediction for {customer_name}: {str(e)}")
+                    continue
+            
+            return predictions
+            
+        except Exception as e:
+            logger.error(f"Failed to get predictions for customer {customer_name}: {str(e)}")
+            return {}
+    
+    def _generate_customer_ai_insights(self, customer_data: pd.DataFrame, customer_name: str) -> Optional[Dict[str, Any]]:
+        """Generate AI insights for a customer."""
+        try:
+            # This would integrate with the AI service
+            # For now, return basic insights
+            return {
+                'booking_pattern_analysis': f"Customer shows {customer_data['Activity'].nunique()} different activity preferences",
+                'behavioral_insights': f"Average lead time of {customer_data['lead_time'].mean():.1f} days",
+                'risk_assessment': f"Risk level based on {customer_data['is_cancelled'].sum()} cancellations out of {len(customer_data)} bookings"
+            }
+        except Exception as e:
+            logger.warning(f"Failed to generate AI insights for {customer_name}: {str(e)}")
+            return None
+    
+    def _generate_customer_specific_recommendations(self, customer_analysis: CustomerAnalysis, 
+                                                  predictions: Dict[str, PredictionResult], 
+                                                  customer_data: pd.DataFrame) -> List[str]:
+        """Generate specific recommendations for a customer."""
+        recommendations = []
+        
+        try:
+            # High cancellation rate recommendation
+            if customer_analysis.cancellation_rate > 30:
+                recommendations.append(f"High cancellation rate ({customer_analysis.cancellation_rate:.1f}%) - consider offering flexible booking options")
+            
+            # Low booking frequency recommendation
+            if customer_analysis.booking_frequency < 1:
+                recommendations.append(f"Low booking frequency ({customer_analysis.booking_frequency:.1f} per month) - send targeted promotions")
+            
+            # High-value customer recommendation
+            if customer_analysis.avg_booking_value > customer_data['BookingAmount'].mean() * 1.5:
+                recommendations.append("High-value customer - offer premium services and loyalty benefits")
+            
+            # Payment issues recommendation
+            if customer_analysis.payment_abandon_rate and customer_analysis.payment_abandon_rate > 20:
+                recommendations.append(f"High payment abandonment ({customer_analysis.payment_abandon_rate:.1f}%) - improve payment process")
+            
+            # Churn risk recommendation
+            if 'churn' in predictions and predictions['churn'].probability > 0.7:
+                recommendations.append(f"High churn risk ({predictions['churn'].probability:.1%}) - immediate retention action needed")
+            
+            # Activity preference recommendation
+            top_activity = max(customer_analysis.preferred_activities.items(), key=lambda x: x[1])
+            recommendations.append(f"Preferred activity: {top_activity[0]} ({top_activity[1]} bookings) - offer related promotions")
+            
+            return recommendations
+            
+        except Exception as e:
+            logger.warning(f"Failed to generate recommendations for {customer_analysis.customer_name}: {str(e)}")
+            return ["Unable to generate specific recommendations"]
+    
+    def _classify_customer_segment(self, total_bookings: int, total_spent: float, 
+                                 cancellation_rate: float, booking_frequency: float) -> str:
+        """Classify customer into a segment."""
+        if total_bookings >= 10 and total_spent >= 5000 and cancellation_rate < 20:
+            return "Champion"
+        elif total_bookings >= 5 and total_spent >= 2000 and cancellation_rate < 30:
+            return "Loyal"
+        elif booking_frequency >= 2 and cancellation_rate < 40:
+            return "Potential Loyalist"
+        elif total_bookings >= 3 and cancellation_rate < 50:
+            return "New Customer"
+        elif cancellation_rate > 50:
+            return "At Risk"
+        else:
+            return "Need Attention"
+    
+    def _calculate_customer_risk_score(self, cancellation_rate: float, explicit_cancel_rate: Optional[float],
+                                     payment_abandon_rate: Optional[float], booking_frequency: float,
+                                     customer_tenure_days: int) -> float:
+        """Calculate overall risk score for a customer."""
+        risk_factors = []
+        
+        # Cancellation risk
+        risk_factors.append(cancellation_rate / 100)
+        
+        # Explicit cancellation risk
+        if explicit_cancel_rate is not None:
+            risk_factors.append(explicit_cancel_rate / 100)
+        
+        # Payment abandonment risk
+        if payment_abandon_rate is not None:
+            risk_factors.append(payment_abandon_rate / 100)
+        
+        # Low frequency risk
+        if booking_frequency < 1:
+            risk_factors.append(0.3)
+        
+        # New customer risk
+        if customer_tenure_days < 30:
+            risk_factors.append(0.2)
+        
+        return min(sum(risk_factors) / len(risk_factors), 1.0) if risk_factors else 0.0

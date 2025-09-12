@@ -23,12 +23,14 @@ class JWTUtils:
     @staticmethod
     def create_mock_token_data(user_id: str = '12345', username: str = 'testuser', 
                               user_email: str = 'test@example.com', 
+                              vendor_id: str = 'vendor_12345',
                               expiration_ms: int = 30000) -> Dict[str, Any]:
         """Create mock token data for testing."""
         return {
             'user_id': user_id,
             'username': username,
             'user_email': user_email,
+            'vendorId': vendor_id,  # Add vendorId for session management
             'iat': int(datetime.utcnow().timestamp()),
             'exp': int((datetime.utcnow() + timedelta(milliseconds=expiration_ms)).timestamp()),
             'ROLE_VENDOR': 'Available',  # Add required role for testing

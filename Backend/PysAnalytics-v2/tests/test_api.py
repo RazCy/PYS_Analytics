@@ -75,18 +75,132 @@ def test_dashboard_data_without_upload(client):
 
 def test_dashboard_data_with_upload(client, sample_data):
     """Test dashboard data endpoint with uploaded data."""
+    # Generate test JWT token
+    import jwt
+    from datetime import datetime, timedelta
+    
+    SECRET_KEY = "COEUZ#username#ARSMVS_CRICKET"
+    ALGORITHM = "HS256"
+    
+    payload = {
+        'user_id': '12345',
+        'username': 'testuser',
+        'user_email': 'test@example.com',
+        'iat': datetime.utcnow(),
+        'exp': datetime.utcnow() + timedelta(hours=1)
+    }
+    
+    token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    
     # Upload data first
     csv_data = sample_data.to_csv(index=False)
+    from io import BytesIO
     client.post('/api/upload', 
-                data={'file': (csv_data, 'test.csv')},
-                content_type='multipart/form-data')
+                data={'file': (BytesIO(csv_data.encode()), 'test.csv')},
+                content_type='multipart/form-data',
+                headers={'X-Auth-Token': token})
     
     # Get dashboard data
-    response = client.get('/api/dashboard-data')
+    response = client.get('/api/dashboard-data', headers={'X-Auth-Token': token})
     assert response.status_code == 200
     data = response.get_json()
     assert 'total_bookings' in data
     assert data['total_bookings'] == 4
+    
+    # Verify patterns data is included
+    assert 'patterns' in data
+    assert 'daily_bookings' in data['patterns']
+    assert 'monthly_bookings' in data['patterns']
+    assert 'top_activities' in data
+    assert 'monthly_trend' in data
+    
+    # Verify monthly growth metrics are included
+    assert 'total_revenue_growth' in data
+    assert 'total_bookings_growth' in data
+    assert 'avg_booking_value_growth' in data
+    assert 'conversion_rate_growth' in data
+    assert 'current_month' in data
+    assert 'previous_month' in data
+    assert 'current_month_metrics' in data
+    assert 'previous_month_metrics' in data
+
+
+def test_recent_bookings_without_upload(client):
+    """Test recent bookings endpoint without uploaded data."""
+    response = client.get('/api/recent-bookings')
+    assert response.status_code == 401  # Requires authentication
+
+
+def test_recent_bookings_with_upload(client, sample_data):
+    """Test recent bookings endpoint with uploaded data."""
+    # Generate test JWT token
+    import jwt
+    from datetime import datetime, timedelta
+    
+    SECRET_KEY = "COEUZ#username#ARSMVS_CRICKET"
+    ALGORITHM = "HS256"
+    
+    payload = {
+        'user_id': '12345',
+        'username': 'testuser',
+        'user_email': 'test@example.com',
+        'iat': datetime.utcnow(),
+        'exp': datetime.utcnow() + timedelta(hours=1)
+    }
+    
+    token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    
+    # Upload data first
+    csv_data = sample_data.to_csv(index=False)
+    from io import BytesIO
+    client.post('/api/upload', 
+                data={'file': (BytesIO(csv_data.encode()), 'test.csv')},
+                content_type='multipart/form-data',
+                headers={'X-Auth-Token': token})
+    
+    # Get recent bookings
+    response = client.get('/api/recent-bookings', headers={'X-Auth-Token': token})
+    assert response.status_code == 200
+    data = response.get_json()
+    
+    # Verify response structure
+    assert 'recent_bookings' in data
+    assert 'total_count' in data
+    assert 'total_bookings' in data
+    assert 'message' in data
+    
+    # Verify we get the expected number of bookings (should be 4 from sample data)
+    assert data['total_count'] == 4
+    assert data['total_bookings'] == 4
+    assert len(data['recent_bookings']) == 4
+    
+    # Verify booking structure
+    booking = data['recent_bookings'][0]
+    required_fields = [
+        'customer_name', 'booking_status', 'activity', 'booking_amount',
+        'person_count', 'payment_mode', 'booked_for_date', 'booking_timestamp',
+        'lead_time_days', 'is_cancelled'
+    ]
+    for field in required_fields:
+        assert field in booking
+
+
+def test_vendors_without_auth(client):
+    """Test vendors endpoint without authentication."""
+    response = client.get('/api/vendors')
+    assert response.status_code == 401  # Requires authentication
+
+
+def test_vendor_by_id_without_auth(client):
+    """Test vendor by ID endpoint without authentication."""
+    response = client.get('/api/vendors/test-vendor-id')
+    assert response.status_code == 401  # Requires authentication
+
+
+def test_all_vendors_without_auth(client):
+    """Test all vendors endpoint without authentication."""
+    response = client.get('/api/vendors/all')
+    assert response.status_code == 401  # Requires authentication
 
 
 def test_customer_patterns_without_upload(client):

@@ -56,6 +56,19 @@ class BookingSummary(BaseModel):
     repeat_customer_rate: float = Field(..., ge=0, le=100, description="Repeat customer rate percentage")
     avg_booking_value: float = Field(..., ge=0, description="Average booking value")
     avg_lead_days: float = Field(..., description="Average lead time in days")
+    patterns: Optional['CustomerPatterns'] = Field(default=None, description="Booking patterns including daily and monthly data")
+    top_activities: Optional[Dict[str, int]] = Field(default=None, description="Top 5 most popular activities")
+    monthly_trend: Optional[Dict[str, int]] = Field(default=None, description="Monthly booking trends")
+    
+    # Monthly growth metrics
+    total_revenue_growth: Optional[float] = Field(default=None, description="Monthly growth percentage for total revenue")
+    total_bookings_growth: Optional[float] = Field(default=None, description="Monthly growth percentage for total bookings")
+    avg_booking_value_growth: Optional[float] = Field(default=None, description="Monthly growth percentage for average booking value")
+    conversion_rate_growth: Optional[float] = Field(default=None, description="Monthly growth percentage for conversion rate")
+    current_month: Optional[str] = Field(default=None, description="Current month being analyzed")
+    previous_month: Optional[str] = Field(default=None, description="Previous month for comparison")
+    current_month_metrics: Optional[Dict[str, float]] = Field(default=None, description="Current month metrics")
+    previous_month_metrics: Optional[Dict[str, float]] = Field(default=None, description="Previous month metrics")
 
 
 class CustomerPatterns(BaseModel):
@@ -99,6 +112,46 @@ class PredictionRequest(BaseModel):
     days: Optional[int] = Field(default=30, ge=1, le=365, description="Number of days for forecasting")
 
 
+class CustomerBookingRecord(BaseModel):
+    """Schema for individual customer booking records."""
+    
+    booking_id: Optional[str] = Field(default=None, description="Unique booking identifier")
+    booking_status: str = Field(..., description="Booking status")
+    activity: str = Field(..., description="Activity type")
+    booking_amount: float = Field(..., ge=0, description="Booking amount")
+    person_count: int = Field(..., ge=1, description="Number of persons")
+    payment_mode: str = Field(..., description="Payment mode")
+    booked_for_date: str = Field(..., description="Date for which booking is made")
+    booking_timestamp: str = Field(..., description="When booking was made")
+    lead_time_days: Optional[int] = Field(default=None, description="Days between booking and activity")
+    is_cancelled: bool = Field(..., description="Whether booking was cancelled")
+    is_explicit_cancel: Optional[bool] = Field(default=None, description="Whether it was an explicit cancellation")
+    is_payment_abandon: Optional[bool] = Field(default=None, description="Whether payment was abandoned")
+
+
+class CustomerAnalysis(BaseModel):
+    """Schema for comprehensive customer analysis."""
+    
+    customer_name: str = Field(..., description="Customer name")
+    total_bookings: int = Field(..., ge=0, description="Total number of bookings")
+    total_spent: float = Field(..., ge=0, description="Total amount spent")
+    avg_booking_value: float = Field(..., ge=0, description="Average booking value")
+    first_booking_date: str = Field(..., description="Date of first booking")
+    last_booking_date: str = Field(..., description="Date of last booking")
+    customer_tenure_days: int = Field(..., ge=0, description="Days since first booking")
+    booking_frequency: float = Field(..., ge=0, description="Bookings per month")
+    cancellation_rate: float = Field(..., ge=0, le=100, description="Cancellation rate percentage")
+    explicit_cancel_rate: Optional[float] = Field(default=None, ge=0, le=100, description="Explicit cancellation rate")
+    payment_abandon_rate: Optional[float] = Field(default=None, ge=0, le=100, description="Payment abandonment rate")
+    preferred_activities: Dict[str, int] = Field(..., description="Activity preferences with counts")
+    preferred_days: Dict[str, int] = Field(..., description="Preferred booking days")
+    preferred_payment_modes: Dict[str, int] = Field(..., description="Preferred payment methods")
+    avg_lead_time_days: float = Field(..., description="Average lead time in days")
+    customer_segment: str = Field(..., description="Customer segment classification")
+    risk_score: float = Field(..., ge=0, le=1, description="Overall risk score")
+    all_booking_records: List[CustomerBookingRecord] = Field(..., description="All booking records for this customer")
+
+
 class PredictionResult(BaseModel):
     """Schema for prediction results."""
     
@@ -106,6 +159,15 @@ class PredictionResult(BaseModel):
     probability: float = Field(..., ge=0, le=1, description="Prediction probability")
     confidence: str = Field(..., description="Confidence level (high/medium/low)")
     recommendation: Optional[str] = Field(default=None, description="Recommended action")
+
+
+class ComprehensiveCustomerAnalysis(BaseModel):
+    """Schema for comprehensive customer analysis results."""
+    
+    customer_analysis: CustomerAnalysis = Field(..., description="Detailed customer analysis")
+    predictions: Dict[str, PredictionResult] = Field(..., description="All prediction types for this customer")
+    ai_insights: Optional[Dict[str, Any]] = Field(default=None, description="AI-generated insights")
+    recommendations: List[str] = Field(..., description="Specific recommendations for this customer")
 
 
 class AIAnalysisRequest(BaseModel):
@@ -187,3 +249,53 @@ class AIRecommendations(BaseModel):
         default=None,
         description="Parameters used to generate these recommendations"
     )
+
+
+class RecentBooking(BaseModel):
+    """Schema for individual recent booking record."""
+    
+    customer_name: str = Field(..., description="Customer name")
+    booking_status: str = Field(..., description="Booking status")
+    activity: str = Field(..., description="Activity type")
+    booking_amount: float = Field(..., ge=0, description="Booking amount")
+    person_count: int = Field(..., ge=1, description="Number of persons")
+    payment_mode: str = Field(..., description="Payment mode")
+    booked_for_date: Optional[str] = Field(default=None, description="Date for which booking is made")
+    booking_timestamp: Optional[str] = Field(default=None, description="When booking was made")
+    lead_time_days: Optional[int] = Field(default=None, description="Days between booking and activity")
+    is_cancelled: bool = Field(..., description="Whether booking was cancelled")
+
+
+class RecentBookingsResponse(BaseModel):
+    """Response schema for recent bookings."""
+    
+    recent_bookings: List[RecentBooking] = Field(..., description="List of recent bookings")
+    total_count: int = Field(..., description="Total number of recent bookings returned")
+    total_bookings: int = Field(..., description="Total number of bookings in dataset")
+    message: str = Field(..., description="Response message")
+
+
+class VendorInfo(BaseModel):
+    """Schema for vendor information."""
+    
+    vendor_id: str = Field(..., description="Vendor ID")
+    vendor_name: str = Field(..., description="Vendor name")
+
+
+class VendorResponse(BaseModel):
+    """Response schema for vendor information."""
+    
+    vendors: List[VendorInfo] = Field(..., description="List of vendor information")
+
+
+class AskRequest(BaseModel):
+    """Request schema for the ask API."""
+    
+    question: str = Field(..., description="Natural language question from user", min_length=1, max_length=1000)
+    vendor_id: str = Field(..., description="Vendor ID to scope the query", min_length=1)
+
+
+class AskResponse(BaseModel):
+    """Response schema for the ask API."""
+    
+    answer: str = Field(..., description="Natural language response to the user's question")

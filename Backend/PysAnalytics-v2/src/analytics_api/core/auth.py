@@ -17,6 +17,36 @@ from .constants import (
 )
 from ..services.jwt_service import JWTService
 from ..services.user_service import UserService
+from .session_manager import session_manager
+
+
+def handle_cors_options(f):
+    """
+    Universal middleware to handle OPTIONS requests for CORS preflight.
+    This decorator should be applied to all API endpoints to automatically
+    handle OPTIONS requests without requiring authentication.
+    
+    Flask-CORS handles the actual CORS headers, this just ensures OPTIONS
+    requests bypass authentication and other logic.
+    
+    Usage:
+        @api_bp.route('/endpoint', methods=['GET', 'POST', 'OPTIONS'])
+        @handle_cors_options
+        @require_auth  # or other auth decorators
+        def endpoint():
+            # Your endpoint logic here
+            pass
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        # Handle OPTIONS request (CORS preflight) - skip all other logic
+        if request.method == "OPTIONS":
+            # Flask-CORS will automatically add CORS headers
+            return '', 200
+        
+        # For all other methods, proceed with normal execution
+        return f(*args, **kwargs)
+    return decorated_function
 
 
 class AuthMiddleware:
@@ -153,13 +183,18 @@ def _handle_authentication_error(error: Exception, context: str = "authenticatio
 def _store_user_context(user_info: Dict[str, Any]) -> None:
     """Store user information in Flask g object."""
     g.user_info = user_info
-    g.user_id = user_info.get('userId') or user_info.get('user_id')
-    g.token_record = user_info.get('tokenId') or user_info.get('token_record')
+    # Extract user ID from various possible fields in JWT payload
+    g.user_id = (user_info.get('userId') or 
+                 user_info.get('user_id') or 
+                 user_info.get('sub') or 
+                 user_info.get('userName'))
+    g.token_record = user_info.get('tokenId') or user_info.get('jti') or user_info.get('token_record')
 
 
 def require_auth(f):
     """
     Decorator to require JWT authentication for API endpoints.
+    Skips authentication for OPTIONS requests (CORS preflight).
     
     Usage:
         @api_bp.route('/protected')
@@ -171,6 +206,10 @@ def require_auth(f):
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        # Skip authentication for OPTIONS requests (CORS preflight)
+        if request.method == 'OPTIONS':
+            return f(*args, **kwargs)
+        
         try:
             # Get token from request
             token = auth_middleware.get_token_from_request()
@@ -196,6 +235,7 @@ def optional_auth(f):
     Decorator for optional JWT authentication.
     If token is provided, it will be validated and user info stored in g.
     If no token, the endpoint will still work but without user context.
+    Skips authentication for OPTIONS requests (CORS preflight).
     
     Usage:
         @api_bp.route('/optional')
@@ -210,6 +250,10 @@ def optional_auth(f):
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        # Skip authentication for OPTIONS requests (CORS preflight)
+        if request.method == 'OPTIONS':
+            return f(*args, **kwargs)
+        
         try:
             # Get token from request
             token = auth_middleware.get_token_from_request()
@@ -326,3 +370,152 @@ def require_role(required_role: str):
             return f(*args, **kwargs)
         return decorated_function
     return decorator
+
+
+def require_role(required_roles):
+    """
+    Decorator to require specific roles for API access.
+    
+    Args:
+        required_roles: List of roles that can access the endpoint
+        
+    Usage:
+        @api_bp.route('/admin-only')
+        @require_role(['ROLE_ADMIN'])
+        def admin_only_endpoint():
+            pass
+    """
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            # Skip role check for OPTIONS requests (CORS preflight)
+            if request.method == "OPTIONS":
+                return f(*args, **kwargs)
+            
+            try:
+                # Get token from request
+                token = auth_middleware.get_token_from_request()
+                if not token:
+                    return jsonify(AUTHENTICATION_REQUIRED_ERROR), 401
+                
+                # Validate token
+                user_info = auth_middleware.validate_token(token)
+                
+                # Check if user has required role
+                user_roles = []
+                for key, value in user_info.items():
+                    if key.startswith('ROLE_') and value == 'Available':
+                        user_roles.append(key)
+                
+                logger.info(f"User roles: {user_roles}")
+                logger.info(f"Required roles: {required_roles}")
+                
+                # Check if user has any of the required roles
+                has_required_role = any(role in user_roles for role in required_roles)
+                
+                if not has_required_role:
+                    logger.warning(f"Access denied: User roles {user_roles} do not include required roles {required_roles}")
+                    return jsonify({
+                        'error': 'Access denied',
+                        'message': f'This endpoint requires one of the following roles: {", ".join(required_roles)}',
+                        'user_roles': user_roles,
+                        'required_roles': required_roles
+                    }), 403
+                
+                # Store user context
+                _store_user_context(user_info)
+                
+                return f(*args, **kwargs)
+                
+            except ValidationError as e:
+                return _handle_authentication_error(e, "role_validation")
+            except AIServiceError as e:
+                return _handle_authentication_error(e, "role_validation")
+            except Exception as e:
+                logger.error(f"Unexpected error in role validation: {str(e)}")
+                return _handle_authentication_error(e, "role_validation")
+        
+        return decorated_function
+    return decorator
+
+
+def require_session_auth(f):
+    """
+    Decorator to require session-based authentication.
+    Creates or retrieves session for the authenticated user.
+    
+    Usage:
+        @api_bp.route('/endpoint')
+        @require_session_auth
+        def endpoint():
+            # Access session data via g.session_id and g.session_data
+            pass
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        # Skip authentication for OPTIONS requests (CORS preflight)
+        if request.method == "OPTIONS":
+            return f(*args, **kwargs)
+        
+        try:
+            # Get token from request
+            token = auth_middleware.get_token_from_request()
+            if not token:
+                return jsonify(AUTHENTICATION_REQUIRED_ERROR), 401
+            
+            # Validate token
+            user_info = auth_middleware.validate_token(token)
+            
+            # Store user context
+            _store_user_context(user_info)
+            
+            # Get or create session for this user
+            user_id = (user_info.get('userId') or 
+                      user_info.get('user_id') or 
+                      user_info.get('sub') or 
+                      user_info.get('userName'))
+            user_email = user_info.get('user_email')
+            
+            # Debug logging for user ID extraction
+            logger.debug(f"JWT payload fields: {list(user_info.keys())}")
+            logger.debug(f"Extracted user_id: {user_id}")
+            logger.debug(f"Extracted user_email: {user_email}")
+            
+            # Check if user has existing session
+            existing_sessions = session_manager.get_user_sessions(user_id)
+            session_id = None
+            
+            if existing_sessions:
+                # Use the most recent session
+                session_id = existing_sessions[0]  # For now, use first session
+                session = session_manager.get_session(session_id)
+                if not session:  # Session expired
+                    session_id = None
+            
+            if not session_id:
+                # Create new session
+                session_id = session_manager.create_session(user_id, user_email)
+            
+            # Store session info in Flask context
+            g.session_id = session_id
+            try:
+                g.session_data = session_manager.get_session_data(session_id)
+                logger.debug(f"Session data retrieved successfully for session {session_id}")
+            except Exception as e:
+                logger.error(f"Error getting session data for {session_id}: {str(e)}")
+                g.session_data = None
+            
+            return f(*args, **kwargs)
+            
+        except ValidationError as e:
+            return _handle_authentication_error(e, "authentication")
+        except AIServiceError as e:
+            return _handle_authentication_error(e, "authentication")
+        except Exception as e:
+            logger.error(f"Unexpected error in session authentication: {str(e)}")
+            logger.error(f"Exception type: {type(e).__name__}")
+            import traceback
+            logger.error(f"Traceback: {traceback.format_exc()}")
+            return _handle_authentication_error(e, "authentication")
+    
+    return decorated_function

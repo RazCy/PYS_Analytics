@@ -213,6 +213,51 @@ GET /api/customer-recommendations
 GET /api/reminder-recommendations
 ```
 
+#### Comprehensive Customer Analysis
+```http
+GET /api/customers/comprehensive-analysis
+```
+
+Returns detailed analysis for all distinct customers including:
+- Complete customer profiles with all booking records
+- All prediction types (cancellation, churn, repeat booking, etc.)
+- Customer segmentation and risk scoring
+- Personalized recommendations
+- AI insights and behavioral patterns
+
+## 🌐 CORS Configuration
+
+The API is configured to handle Cross-Origin Resource Sharing (CORS) requests from all domains.
+
+### CORS Settings
+
+- **Origins**: `*` (all domains allowed)
+- **Methods**: `GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`
+- **Headers**: `Content-Type`, `Authorization`, `X-Auth-Token`, `X-Requested-With`
+- **Credentials**: Supported
+- **Max Age**: 3600 seconds
+
+### Environment Variables
+
+You can customize CORS settings using environment variables:
+
+```bash
+# CORS Configuration
+CORS_ORIGINS=["*"]  # or specific domains: ["https://example.com", "https://app.example.com"]
+CORS_METHODS=["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+CORS_ALLOW_HEADERS=["Content-Type", "Authorization", "X-Auth-Token", "X-Requested-With"]
+CORS_SUPPORTS_CREDENTIALS=true
+CORS_MAX_AGE=3600
+```
+
+### Testing CORS
+
+Use the provided test script to verify CORS configuration:
+
+```bash
+python test_cors.py
+```
+
 ## 🔐 Authentication
 
 The API uses JWT tokens for authentication. Include the token in the X-Auth-Token header:
@@ -331,6 +376,76 @@ The API returns recommendations with:
 - **Categorized Recommendations**: Grouped by priority and focus area
 - **Prioritized List**: All recommendations sorted by priority score
 - **Request Parameters**: Echo of the parameters used for generation
+
+## 👥 Comprehensive Customer Analysis
+
+The API provides a powerful comprehensive customer analysis feature that analyzes all customers and returns distinct customers with their complete booking history and analysis.
+
+### Key Features
+
+- **Distinct Customers Only**: Returns each unique customer once with complete analysis
+- **All Booking Records**: Includes every booking record for each customer
+- **Complete Analysis**: Comprehensive customer profiling with behavioral insights
+- **Multiple Predictions**: All prediction types for each customer
+- **Risk Assessment**: Individual risk scoring and customer segmentation
+- **Personalized Recommendations**: Customer-specific actionable recommendations
+
+### Customer Analysis Includes
+
+| Field | Description |
+|-------|-------------|
+| `customer_name` | Customer identifier |
+| `total_bookings` | Total number of bookings |
+| `total_spent` | Total amount spent |
+| `avg_booking_value` | Average booking value |
+| `customer_tenure_days` | Days since first booking |
+| `booking_frequency` | Bookings per month |
+| `cancellation_rate` | Cancellation rate percentage |
+| `customer_segment` | Segment classification (Champion, Loyal, At Risk, etc.) |
+| `risk_score` | Overall risk score (0.0-1.0) |
+| `preferred_activities` | Activity preferences with counts |
+| `preferred_days` | Preferred booking days |
+| `preferred_payment_modes` | Payment method preferences |
+| `all_booking_records` | Complete list of all booking records |
+
+### Customer Segments
+
+- **Champion**: High value, frequent, low cancellation rate
+- **Loyal**: Regular customers with good retention
+- **Potential Loyalist**: Good frequency, moderate cancellation
+- **New Customer**: Recent customers with few bookings
+- **At Risk**: High cancellation rate, declining engagement
+- **Need Attention**: Requires intervention to improve
+
+### Response Format
+
+```json
+{
+  "summary": {
+    "total_customers": 150,
+    "total_bookings": 1250,
+    "total_revenue": 125000.00,
+    "customer_segment_distribution": {
+      "Champion": 25,
+      "Loyal": 45,
+      "At Risk": 15
+    },
+    "risk_distribution": {
+      "high_risk": 20,
+      "medium_risk": 50,
+      "low_risk": 80
+    }
+  },
+  "customers": [
+    {
+      "customer_analysis": { /* Complete customer profile */ },
+      "predictions": { /* All prediction types */ },
+      "ai_insights": { /* AI-generated insights */ },
+      "recommendations": [ /* Personalized recommendations */ ]
+    }
+  ]
+}
+```
 
 ## 📊 Data Requirements
 

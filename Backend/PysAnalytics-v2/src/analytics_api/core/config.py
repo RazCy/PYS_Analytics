@@ -30,12 +30,20 @@ class Settings(BaseSettings):
     database_user: str = Field(default="admin", env="DB_USER")
     database_password: str = Field(default="pick4win", env="DB_PASSWORD")
     
+    # Testing Configuration
+    testing_mode: bool = Field(default=False, env="TESTING_MODE")
+    sqlite_db_path: str = Field(default="pys_booking.db", env="SQLITE_DB_PATH")
+    
     # AI Configuration
     openai_api_key: Optional[str] = Field(default=None, env="OPENAI_API_KEY")
     ai_model: str = Field(default="gpt-3.5-turbo", env="AI_MODEL")
     
     # CORS Configuration
     cors_origins: list = Field(default=["*"], env="CORS_ORIGINS")
+    cors_methods: list = Field(default=["GET", "POST", "PUT", "DELETE", "OPTIONS"], env="CORS_METHODS")
+    cors_allow_headers: list = Field(default=["Content-Type", "Authorization", "X-Auth-Token", "X-Requested-With"], env="CORS_ALLOW_HEADERS")
+    cors_supports_credentials: bool = Field(default=True, env="CORS_SUPPORTS_CREDENTIALS")
+    cors_max_age: int = Field(default=3600, env="CORS_MAX_AGE")
     
     # Logging Configuration
     log_level: str = Field(default="INFO", env="LOG_LEVEL")
