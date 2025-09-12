@@ -7,27 +7,50 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useQuery } from 'react-query';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { apiService } from '@/services/api';
-import { setLoading, addNotification } from '@/store/slices/uiSlice';
+import { setLoading, addNotification, toggleChatbot } from '@/store/slices/uiSlice';
 import { setDashboardData } from '@/store/slices/dataSlice';
 import { KPICard } from '@/components/Dashboard/KPICard';
 import { ChartCard } from '@/components/Dashboard/ChartCard';
 import { PeakAnalysisCard } from '@/components/Dashboard/PeakAnalysisCard';
 import { RecentActivity } from '@/components/Dashboard/RecentActivity';
 import { BusinessInsights } from '@/components/Dashboard/BusinessInsights';
+import { Chatbot } from '@/components/Chatbot/Chatbot';
 import { Booking } from '@/types';
+import { RootState } from '@/store/store';
 
 export const Dashboard: React.FC = () => {
   const dispatch = useDispatch();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const chatbotOpen = useSelector((state: RootState) => state.ui.chatbotOpen);
 
-  // Fetch dashboard data from API
+  // First load database data, then fetch dashboard data
+  const { data: databaseData, isLoading: isDatabaseLoading, error: databaseError } = useQuery(
+    'load-database',
+    () => apiService.loadDatabaseData(),
+    {
+      onSuccess: (data) => {
+        console.log('🗄️ Database loaded successfully:', data);
+      },
+      onError: (error) => {
+        console.error('❌ Database load failed:', error);
+        dispatch(addNotification({
+          type: 'error',
+          title: 'Error',
+          message: 'Failed to load database',
+        }));
+      },
+    }
+  );
+
+  // Fetch dashboard data from API (only after database is loaded)
   const { data, isLoading, error } = useQuery(
     'dashboard',
     () => apiService.getDashboardData(),
     {
+      enabled: !!databaseData, // Only run after database is loaded
       onSuccess: (data) => {
         console.log('📊 Dashboard data loaded from API:', data);
         dispatch(setDashboardData(data.data));
@@ -59,8 +82,8 @@ export const Dashboard: React.FC = () => {
 
 
   useEffect(() => {
-    dispatch(setLoading(isLoading || isRecentBookingsLoading));
-  }, [isLoading, isRecentBookingsLoading, dispatch]);
+    dispatch(setLoading(isDatabaseLoading || isLoading || isRecentBookingsLoading));
+  }, [isDatabaseLoading, isLoading, isRecentBookingsLoading, dispatch]);
 
 
   // Use API data or fallback to default values
@@ -149,8 +172,16 @@ export const Dashboard: React.FC = () => {
   console.log('   Error:', error instanceof Error ? error.message : error);
   
   // Additional debugging for API issues
+  if (databaseError) {
+    console.error('🚨 Database Error Details:', {
+      message: databaseError instanceof Error ? databaseError.message : databaseError,
+      status: databaseError instanceof Error ? 'Unknown' : 'Unknown',
+      data: databaseError instanceof Error ? null : databaseError,
+    });
+  }
+  
   if (error) {
-    console.error('🚨 API Error Details:', {
+    console.error('🚨 Dashboard API Error Details:', {
       message: error instanceof Error ? error.message : error,
       status: error instanceof Error ? 'Unknown' : 'Unknown',
       data: error instanceof Error ? null : error,
@@ -158,14 +189,14 @@ export const Dashboard: React.FC = () => {
   }
 
   // Show loading state
-  if (isLoading) {
+  if (isDatabaseLoading || isLoading) {
     return (
       <Box sx={{ p: 3 }}>
         <Typography variant="h6" color="text.secondary">
-          Loading dashboard data...
+          {isDatabaseLoading ? 'Loading database...' : 'Loading dashboard data...'}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Fetching data from API...
+          {isDatabaseLoading ? 'Initializing database connection...' : 'Fetching data from API...'}
         </Typography>
       </Box>
     );
@@ -297,6 +328,12 @@ export const Dashboard: React.FC = () => {
           <BusinessInsights data={dashboardData} />
         </Grid>
       </Grid>
+
+      {/* Chatbot */}
+      <Chatbot 
+        isOpen={chatbotOpen} 
+        onToggle={() => dispatch(toggleChatbot())} 
+      />
     </Box>
   );
 };

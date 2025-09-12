@@ -272,8 +272,39 @@ class ApiService {
   public async getDashboardData(): Promise<ApiResponse> {
     console.log('🔐 DEBUG: Dashboard request - Auth token available:', !!this.config.authToken);
     console.log('🔐 DEBUG: Dashboard request - Token:', this.config.authToken);
-    return this.request('GET', '/dashboard-data');
+    
+    try {
+      const response = await this.client.get('/dashboard-data');
+      
+      console.log('📊 DEBUG: Dashboard response:', response);
+      return response.data;
+    } catch (error) {
+      console.error('📊 DEBUG: Dashboard error:', error);
+      throw this.handleError(error);
+    }
   }
+
+  public async loadDatabaseData(): Promise<ApiResponse> {
+    console.log('🔐 DEBUG: Dashboard request - Auth token available:', !!this.config.authToken);
+    console.log('🔐 DEBUG: Dashboard request - Token:', this.config.authToken);
+    
+    try {
+      const response = await this.client.post('/load-database-data', {
+        vendor_id: 4
+      }, {
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      console.log('📊 DEBUG: Dashboard response:', response);
+      return response.data;
+    } catch (error) {
+      console.error('📊 DEBUG: Dashboard error:', error);
+      throw this.handleError(error);
+    }
+  }
+
 
   public async getRecentBookings(): Promise<ApiResponse> {
     console.log('🔐 DEBUG: Recent bookings request - Auth token available:', !!this.config.authToken);
@@ -373,10 +404,42 @@ class ApiService {
 
   // Predictions endpoints
   public async getPredictions(predictionType: string = "cancellation", days: number = 30): Promise<ApiResponse> {
-    return this.request('POST', '/predictions', {
-      type: predictionType,
-      days: days
-    });
+    try {
+      const response = await this.client.post('/predictions', {
+        type: predictionType,
+        days: days
+      }, {
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      return response.data;
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  // Chatbot endpoints
+  public async sendChatMessage(question: string, vendorId: string = "4"): Promise<ApiResponse> {
+    console.log('🤖 DEBUG: Chatbot request - Question:', question, 'Vendor ID:', vendorId);
+    
+    try {
+      const response = await this.client.post('/ask/test', {
+        question: question,
+        vendor_id: vendorId
+      }, {
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      console.log('🤖 DEBUG: Chatbot response:', response);
+      return response.data;
+    } catch (error) {
+      console.error('🤖 DEBUG: Chatbot error:', error);
+      throw this.handleError(error);
+    }
   }
 
   // Export endpoints

@@ -3,6 +3,7 @@ export interface ApiResponse<T = any> {
   success: boolean;
   data: T;
   message?: string;
+  answer?: string;
   error?: string;
 }
 
@@ -155,6 +156,18 @@ export interface Booking {
   status: string;
 }
 
+// User and Role Types
+export interface User {
+  id: string;
+  name: string;
+  email?: string;
+  roles: string[];
+  vendorId?: string;
+  vendorName?: string;
+}
+
+export type UserRole = 'ROLE_ADMIN' | 'ROLE_VENDOR' | 'ROLE_PROVIDER';
+
 // Navigation Types
 export interface NavigationItem {
   id: string;
@@ -163,6 +176,7 @@ export interface NavigationItem {
   path: string;
   badge?: number;
   children?: NavigationItem[];
+  requiredRoles?: UserRole[];
 }
 
 // Notification Types

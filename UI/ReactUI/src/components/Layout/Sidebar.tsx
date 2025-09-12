@@ -10,6 +10,7 @@ import {
   Typography,
   Divider,
   Chip,
+  CircularProgress,
   useTheme,
   useMediaQuery,
 } from '@mui/material';
@@ -25,6 +26,8 @@ import {
 } from '@mui/icons-material';
 import { RootState } from '@/store/store';
 import { toggleSidebar, setCurrentPage } from '@/store/slices/uiSlice';
+import { UserRole } from '@/types';
+import { hasRequiredRole } from '@/utils/roleUtils';
 
 const navigationItems = [
   {
@@ -32,36 +35,42 @@ const navigationItems = [
     label: 'Dashboard',
     icon: <DashboardIcon />,
     path: '/dashboard',
+    requiredRoles: ['ROLE_VENDOR', 'ROLE_ADMIN'] as UserRole[],
   },
   {
     id: 'upload',
     label: 'Upload Data',
     icon: <UploadIcon />,
     path: '/upload',
+    requiredRoles: ['ROLE_ADMIN'] as UserRole[],
   },
   {
     id: 'patterns',
     label: 'Booking Patterns',
     icon: <PatternsIcon />,
     path: '/patterns',
+    requiredRoles: ['ROLE_VENDOR', 'ROLE_ADMIN'] as UserRole[],
   },
   {
     id: 'analysis',
     label: 'Customer Analysis',
     icon: <AnalysisIcon />,
     path: '/analysis',
+    requiredRoles: ['ROLE_VENDOR', 'ROLE_ADMIN'] as UserRole[],
   },
   {
     id: 'recommendations',
     label: 'Customer Recommendations',
     icon: <RecommendationsIcon />,
     path: '/recommendations',
+    requiredRoles: ['ROLE_VENDOR', 'ROLE_ADMIN'] as UserRole[],
   },
   {
     id: 'enhanced-recommendations',
     label: 'Enhanced Recommendations',
     icon: <EnhancedIcon />,
     path: '/enhanced-recommendations',
+    requiredRoles: ['ROLE_VENDOR', 'ROLE_ADMIN'] as UserRole[],
   },
 ];
 
@@ -75,6 +84,17 @@ export const Sidebar: React.FC = () => {
   const dispatch = useDispatch();
   
   const { sidebarOpen } = useSelector((state: RootState) => state.ui);
+  const { user } = useSelector((state: RootState) => state.auth);
+
+  // Filter navigation items based on user roles
+  const filteredNavigationItems = navigationItems.filter(item => {
+    // If no user data is loaded yet, don't show any menus to prevent showing restricted content
+    if (!user) {
+      return false;
+    }
+    
+    return hasRequiredRole(user.roles || [], item.requiredRoles || []);
+  });
 
   const handleNavigation = (path: string, id: string) => {
     console.log('Navigating to:', path, 'with id:', id);
@@ -121,7 +141,18 @@ export const Sidebar: React.FC = () => {
 
       {/* Navigation */}
       <List sx={{ flexGrow: 1, px: 1, py: 2 }}>
-        {navigationItems.map((item) => {
+        {!user ? (
+          // Show loading state while user data is being fetched
+          <ListItem>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', py: 2 }}>
+              <CircularProgress size={24} sx={{ mr: 2 }} />
+              <Typography variant="body2" color="text.secondary">
+                Loading user permissions...
+              </Typography>
+            </Box>
+          </ListItem>
+        ) : (
+          filteredNavigationItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
             <ListItem key={item.id} disablePadding sx={{ mb: 0.5 }}>
@@ -169,7 +200,8 @@ export const Sidebar: React.FC = () => {
               </ListItemButton>
             </ListItem>
           );
-        })}
+          })
+        )}
       </List>
 
       <Divider />

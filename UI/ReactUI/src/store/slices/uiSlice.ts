@@ -5,6 +5,7 @@ interface UIState {
   currentPage: string;
   theme: 'light' | 'dark';
   loading: boolean;
+  chatbotOpen: boolean;
   notifications: Array<{
     id: string;
     type: 'success' | 'error' | 'warning' | 'info';
@@ -29,6 +30,7 @@ const initialState: UIState = {
   currentPage: 'dashboard',
   theme: getInitialTheme(),
   loading: false,
+  chatbotOpen: false,
   notifications: [],
 };
 
@@ -70,6 +72,12 @@ export const uiSlice = createSlice({
     clearNotifications: (state) => {
       state.notifications = [];
     },
+    toggleChatbot: (state) => {
+      state.chatbotOpen = !state.chatbotOpen;
+    },
+    setChatbotOpen: (state, action: PayloadAction<boolean>) => {
+      state.chatbotOpen = action.payload;
+    },
   },
 });
 
@@ -82,4 +90,6 @@ export const {
   addNotification,
   removeNotification,
   clearNotifications,
+  toggleChatbot,
+  setChatbotOpen,
 } = uiSlice.actions;

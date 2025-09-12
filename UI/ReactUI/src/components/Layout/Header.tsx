@@ -23,10 +23,8 @@ import {
   Brightness7,
 } from '@mui/icons-material';
 import { useDispatch, useSelector } from 'react-redux';
-import { useQuery } from 'react-query';
 import { RootState } from '@/store/store';
 import { toggleSidebar, setTheme } from '@/store/slices/uiSlice';
-import { apiService } from '@/services/api';
 
 export const Header: React.FC = () => {
   const theme = useTheme();
@@ -40,51 +38,20 @@ export const Header: React.FC = () => {
   const [vendorName, setVendorName] = useState<string>('');
   const [userName, setUserName] = useState<string>('');
 
-  // Fetch current user data from API
-  const { data: currentUserData, isLoading: isCurrentUserLoading } = useQuery(
-    'currentUser',
-    () => apiService.getCurrentUser(),
-    {
-      onSuccess: (data) => {
-        console.log('👤 Current user data loaded from API');
-        const userData = data?.data || data;
-        
-        if (userData) {
-          // Store user and vendor info in session storage and state
-          if (userData.vendorName) {
-            sessionStorage.setItem('vendorId', userData.vendorId?.toString() || '');
-            sessionStorage.setItem('vendorName', userData.vendorName);
-            setVendorName(userData.vendorName);
-            console.log('💾 Vendor loaded:', userData.vendorName);
-          }
-          
-          if (userData.name) {
-            sessionStorage.setItem('userName', userData.name);
-            setUserName(userData.name);
-            console.log('👤 User loaded:', userData.name);
-          }
-        } else {
-          console.log('❌ No user data found in API response');
-        }
-      },
-      onError: (error) => {
-        console.error('❌ Current user data load failed:', error);
-      },
-    }
-  );
+  // Get user data from Redux store (loaded in Layout component)
+  const { user: currentUser } = useSelector((state: RootState) => state.auth);
 
-  // Check for existing user and vendor data in session storage on mount
+  // Update local state when user data changes
   useEffect(() => {
-    const storedVendorName = sessionStorage.getItem('vendorName');
-    const storedUserName = sessionStorage.getItem('userName');
-    
-    if (storedVendorName) {
-      setVendorName(storedVendorName);
+    if (currentUser) {
+      if (currentUser.vendorName) {
+        setVendorName(currentUser.vendorName);
+      }
+      if (currentUser.name) {
+        setUserName(currentUser.name);
+      }
     }
-    if (storedUserName) {
-      setUserName(storedUserName);
-    }
-  }, []);
+  }, [currentUser]);
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);

@@ -1,13 +1,10 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { User } from '@/types';
 
 interface AuthState {
   isAuthenticated: boolean;
   token: string | null;
-  user: {
-    id: string;
-    name: string;
-    email: string;
-  } | null;
+  user: User | null;
   loading: boolean;
   error: string | null;
 }
@@ -30,12 +27,15 @@ export const authSlice = createSlice({
     setError: (state, action: PayloadAction<string | null>) => {
       state.error = action.payload;
     },
-    loginSuccess: (state, action: PayloadAction<{ token: string; user: AuthState['user'] }>) => {
+    loginSuccess: (state, action: PayloadAction<{ token: string; user: User }>) => {
       state.isAuthenticated = true;
       state.token = action.payload.token;
       state.user = action.payload.user;
       state.loading = false;
       state.error = null;
+    },
+    setUser: (state, action: PayloadAction<User>) => {
+      state.user = action.payload;
     },
     logout: (state) => {
       state.isAuthenticated = false;
@@ -50,4 +50,4 @@ export const authSlice = createSlice({
   },
 });
 
-export const { setLoading, setError, loginSuccess, logout, clearError } = authSlice.actions;
+export const { setLoading, setError, loginSuccess, setUser, logout, clearError } = authSlice.actions;
